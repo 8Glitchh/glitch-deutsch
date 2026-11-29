@@ -726,6 +726,16 @@
     .sdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; margin: 0 2px 2px; }
     .sdot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
     .sdot.bad { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
+    select.wl-select { width: 100%; max-width: none; height: 46px; margin: 0 0 12px; font-size: 16px; }
+    .wl-parts { margin-bottom: 12px; }
+    .wl-sum { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; font-weight: 700; color: var(--text-2); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .wl-counts { display: inline-flex; gap: 12px; font-variant-numeric: tabular-nums; }
+    .wl-counts b { display: inline-flex; align-items: center; gap: 5px; }
+    .wl-n { display: inline-block; min-width: 1.7em; color: var(--text-3); font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .wl-st { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--surface-3); flex: none; }
+    .wl-st.learned { background: var(--ok); }
+    .wl-st.hard { background: var(--bad); }
+    .wl-go { width: 100%; margin: 14px 0 6px; }
     .sync-code { font: 800 1.35rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; text-align: center; padding: 16px 8px; margin: 14px 0 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1.5px dashed var(--accent); color: var(--text); overflow-wrap: anywhere; }
     .sync-input { width: 100%; height: 52px; padding: 0 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .05em; text-transform: uppercase; }
     .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: .88rem; z-index: 60; animation: up .25s var(--ease); box-shadow: var(--shadow); }
@@ -779,7 +789,7 @@
 
   <script>
     // Bump on every release; the app compares this with the website to offer updates.
-    const APP_VERSION = 66;
+    const APP_VERSION = 67;
 
     /* ================= Icons ================= */
     const ICONS = {
@@ -1683,7 +1693,43 @@
         const about = { quiz: 'Multiple choice, 10 questions', type: 'Type the German word', articles: 'Pick the right article', match: 'Pair German with English', sprint: '60 seconds, as many as you can', sentences: 'Put the words in order', random: 'One word at a time, from anywhere', lucky: 'Friends game: pass one phone around' };
         p.innerHTML = '<h2 class="page-title">Practice</h2>'
           + `<button class="prac" data-action="mix-open"><span class="my-ic">${icon('grid')}</span><span><b>Mix chapters</b><small>Flashcards from any chapters you pick</small></span>${icon('right')}</button>`
+          + `<button class="prac" data-action="wl-open"><span class="my-ic">${icon('list')}</span><span><b>Word list</b><small>Every word in a chapter or part</small></span>${icon('right')}</button>`
           + MODES.filter(m => about[m.id]).map(m => `<button class="prac ${this.mode === m.id ? 'on' : ''}" data-action="practice-go" data-mode="${m.id}"><span class="my-ic">${icon(m.icon)}</span><span><b>${m.label}</b><small>${about[m.id]}</small></span>${icon('right')}</button>`).join('');
+      },
+
+      // Word list of one chapter or part. Looking around here never moves your place in the flashcards.
+      openWordList() {
+        const L = isSet(this.level) ? (Store.d.lastNormalLevel || 'A1') : this.level;
+        const ch = isSet(this.level) ? ((Store.d.levelChapter || {})[L] || 1) : this.chapter;
+        const p = isSet(this.level) ? ((Store.d.chapterPart || {})[L + '_' + ch] ?? 1) : this.part;
+        this.wl = { L, ch, p: Math.min(p, this.partLists(L, ch).length) };
+        const opts = LEVELS.map(({ id }) => `<optgroup label="${id}">${Array.from({ length: 24 }, (_, i) => i + 1).filter(c => this.words(id, c).length)
+          .map(c => `<option value="${id}:${c}" ${id === L && c === ch ? 'selected' : ''}>${id} · Chapter ${c} · ${esc(this.title(id, c))}</option>`).join('')}</optgroup>`).join('');
+        this.openSheet(`<div class="sheet-head"><h3>Word list</h3><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('x')}</button></div>
+          <div class="sheet-body">
+            <select id="wl-ch" class="voice-select wl-select" aria-label="Chapter">${opts}</select>
+            <div id="wl-body"></div>
+          </div>`);
+        $('#wl-ch').addEventListener('change', e => { const [l, c] = e.target.value.split(':'); Object.assign(this.wl, { L: l, ch: +c, p: 1 }); this.renderWordList(); });
+        this.renderWordList();
+      },
+      renderWordList() {
+        const { L, ch, p } = this.wl, parts = this.partLists(L, ch), list = p ? parts[p - 1] : this.words(L, ch);
+        const c = this.countList(list);
+        const chips = parts.map((_, i) => `<button class="fchip ${p === i + 1 ? 'on' : ''}" data-action="wl-part" data-p="${i + 1}">Part ${i + 1}</button>`).join('')
+          + `<button class="fchip ${p === 0 ? 'on' : ''}" data-action="wl-part" data-p="0">All</button>`;
+        const rows = list.map((w, i) => {
+          const st = Store.status(w.de), extra = this.wordExtra(w);
+          return `<div class="wrow ${gClass(w)}"><span class="bar"></span>
+            <div><div class="de"><span class="wl-n">${i + 1}</span>${this.deHtml(w)}</div><div class="en">${esc(w.en)}</div>${extra ? `<div class="extra">${extra}</div>` : ''}</div>
+            <div class="acts"><i class="wl-st ${st}" title="${{ new: 'New', hard: 'Still learning', learned: 'Mastered' }[st]}"></i>${this.speakBtn(w.de)}${this.starBtn(w)}</div></div>`;
+        }).join('');
+        $('#wl-body').innerHTML = `<div class="party-chips wl-parts">${chips}</div>
+          <div class="wl-sum">${p ? 'Part ' + p + ' of ' + parts.length : 'Whole chapter'} · ${list.length} words
+            <span class="wl-counts"><b title="Mastered"><i class="wl-st learned"></i>${c.learned}</b><b title="Still learning"><i class="wl-st hard"></i>${c.hard}</b><b title="New"><i class="wl-st new"></i>${c.fresh}</b></span></div>
+          <div class="wlist">${rows}</div>
+          <button class="btn btn-primary btn-lg wl-go" data-action="wl-study">${icon('cards')} Study ${p ? 'this part' : 'the whole chapter'}</button>`;
+        $('#wl-body').closest('.sheet-body').scrollTop = 0;
       },
 
       renderMix(p) {
@@ -1780,6 +1826,16 @@
           case 'ch-step': return this.setChapter(this.level, Math.min(24, Math.max(1, this.chapter + +ds.dir)));
           case 'close-sheet': if (el.classList.contains('scrim') && e.target !== el) return; if (this.sheetLocked) return; return this.closeSheet();
           case 'nav': return this.navTo(ds.tab);
+          case 'wl-open': return this.openWordList();
+          case 'wl-part': this.wl.p = +ds.p; return this.renderWordList();
+          case 'wl-study': {
+            const { L, ch, p } = this.wl;
+            this.closeSheet(); this.setPage(null);
+            if (L !== this.level || ch !== this.chapter) this.setChapter(L, ch, true);
+            if (p !== this.part) this.setPart(p);
+            this.setMode('cards');
+            return window.scrollTo(0, 0);
+          }
           case 'mix-open': this.mixDraft = null; this.mixLevel = null; this.track('mix'); return this.showPage('mix');
           case 'mix-level': this.mixLevel = ds.level; return this.renderPanel();
           case 'mix-toggle': { const i = this.mixDraft.indexOf(ds.k); i < 0 ? this.mixDraft.push(ds.k) : this.mixDraft.splice(i, 1); return this.renderPanel(); }
@@ -2307,6 +2363,7 @@ ${SYNC_URL ? `<div class="set-row"><div class="lbl"><b>Sync between devices ${th
           <div class="panel-head">
             <div class="btn-row">
               <button class="btn btn-sm ${s.shuffled ? 'btn-primary' : ''}" data-action="c-shuffle" title="Mix the cards into a random order">${icon('shuffle')} ${s.shuffled ? 'Shuffled' : 'Shuffle'}</button>
+              <button class="btn btn-sm" data-action="wl-open" title="See all the words in this part">${icon('list')} Words</button>
               <button class="btn btn-sm" data-action="c-dir" title="Show German first or English first">${icon('swap')} ${dir === 'de-en' ? 'DE → EN' : 'EN → DE'}</button>
             </div>
           </div>`;
