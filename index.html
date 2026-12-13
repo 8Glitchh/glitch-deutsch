@@ -745,6 +745,34 @@
     .wl-st.learned { background: var(--ok); }
     .wl-st.hard { background: var(--bad); }
     .wl-go { width: 100%; margin: 16px 0 6px; }
+    .star[style*="--mk"].on { color: var(--mk); background: color-mix(in srgb, var(--mk) 18%, transparent); }
+    .star .mk { display: grid; place-items: center; }
+    .star .mk.fill svg, .ls-ic .mk.fill svg { fill: currentColor; }
+    .star.on svg { fill: none; }
+    .star.on .mk.fill svg { fill: currentColor; }
+    .ls-row { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 8px; border-radius: var(--r-md); background: var(--surface-2); }
+    .ls-ic { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; color: var(--mk, var(--accent)); background: color-mix(in srgb, var(--mk, var(--accent)) 18%, transparent); }
+    .ls-ic svg { width: 22px; height: 22px; }
+    .ls-t { flex: 1; min-width: 0; }
+    .ls-t b { display: block; overflow-wrap: anywhere; }
+    .ls-t small { color: var(--text-2); font-size: .8rem; }
+    .ls-t em { font-style: normal; color: var(--ok); font-weight: 700; }
+    .ls-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .ls-new { width: 100%; margin-top: 6px; }
+    .le-preview { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-md); background: var(--surface-2); color: var(--text-2); font-size: .85rem; }
+    .le-name { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font: inherit; font-size: 16px; }
+    .le-icons { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .le-ic { aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); border: 2px solid transparent; }
+    .le-ic svg { width: 22px; height: 22px; }
+    .le-ic.on { color: var(--mk); border-color: var(--mk); background: color-mix(in srgb, var(--mk) 14%, transparent); }
+    .le-colors { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .le-sw { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--line-strong); }
+    .le-sw.on { border-color: var(--bg); box-shadow: 0 0 0 2px var(--text); }
+    .le-any { position: relative; height: 34px; padding: 0 12px; border-radius: 99px; display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); font-size: .8rem; font-weight: 700; color: var(--text-2); cursor: pointer; }
+    .le-any.on { box-shadow: 0 0 0 2px var(--text); color: var(--text); }
+    .le-any input { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+    .le-save { width: 100%; margin-top: 20px; }
+    .le-del { display: block; margin: 14px auto 4px; }
     .sync-code { font: 800 1.35rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; text-align: center; padding: 16px 8px; margin: 14px 0 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1.5px dashed var(--accent); color: var(--text); overflow-wrap: anywhere; }
     .sync-input { width: 100%; height: 52px; padding: 0 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .05em; text-transform: uppercase; }
     .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: .88rem; z-index: 60; animation: up .25s var(--ease); box-shadow: var(--shadow); }
@@ -798,10 +826,19 @@
 
   <script>
     // Bump on every release; the app compares this with the website to offer updates.
-    const APP_VERSION = 69;
+    const APP_VERSION = 70;
 
     /* ================= Icons ================= */
     const ICONS = {
+      heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+      flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5z"/>',
+      bookmark: '<path d="M6 3.5h12V21l-6-4-6 4z"/>',
+      bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V15.5h5v-.8c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/>',
+      pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+      bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+      question: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.7v.6M12 17.3h.01"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/>',
+      smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
       copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V5.5a1.5 1.5 0 0 0-1.5-1.5H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3"/>',
       users: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.500 6 6"/><path d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c1.900.8 3 2.800 3 5.500"/>',
       dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
@@ -843,6 +880,10 @@
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
       trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/>',
     };
+    // Icons a word list can use for its button on the cards, and which of them look right filled in.
+    const LIST_ICONS = ['star', 'heart', 'flag', 'bookmark', 'flame', 'zap', 'bulb', 'pin', 'bell', 'question', 'target', 'trophy', 'check', 'smile'];
+    const LIST_FILLED = ['star', 'heart', 'flag', 'bookmark'];
+    const LIST_COLORS = ['#F5B82E', '#EF4444', '#F97316', '#22C55E', '#14B8A6', '#3B82F6', '#8B5CF6', '#EC4899', '#94A3B8'];
     const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
     const CHAPTER_TITLES = {
@@ -950,7 +991,7 @@
     const Sync = {
       KEY: 'glitch_deutsch_sync',
       LOCAL: ['settings', 'seenNotice', 'seenInstall'],
-      MAPS: ['learnedWords', 'difficultWords', 'starred', 'completedChapters', 'chapterPart', 'levelChapter', 'best'],
+      MAPS: ['learnedWords', 'difficultWords', 'starred', 'lists', 'listWords', 'completedChapters', 'chapterPart', 'levelChapter', 'best'],
       ABC: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
       m: null,   // { code, ver, base: {entry: json|null}, times: {entry: ms}, dirty: {entry: 1}, lastOk }
       get on() { return !!(this.m && SYNC_URL); },
@@ -1349,7 +1390,7 @@
       },
 
       words(level = this.level, ch = this.chapter) { return level === 'MY' ? this.myWords() : level === 'MIX' ? this.mixWords() : (this.data[level][ch] || []); },
-      title(level = this.level, ch = this.chapter) { return level === 'MY' ? 'My Words' : level === 'MIX' ? 'Mixed chapters' : CHAPTER_TITLES[level][ch - 1] || `Chapter ${ch}`; },
+      title(level = this.level, ch = this.chapter) { return level === 'MY' ? this.listInfo(this.viewList()).name : level === 'MIX' ? 'Mixed chapters' : CHAPTER_TITLES[level][ch - 1] || `Chapter ${ch}`; },
 
       // Runs once per device (and for imported backups). Marks and stars are copied, never removed.
       migrateWords() {
@@ -1387,7 +1428,7 @@
       },
       myWords() {
         const out = [];
-        for (const [key, at] of Object.entries(Store.d.starred || {})) {
+        for (const [key, at] of this.listEntries(this.viewList())) {
           let w = this.findWord(key, at);
           // No longer on any card: keep it available here for whoever saved it.
           if (!w && RETIRED_WORDS[key]) { const r = parseVocabLine(RETIRED_WORDS[key]); if (r) w = Object.assign(r, { L: at.L, ch: at.ch }); }
@@ -1395,22 +1436,42 @@
         }
         return out;
       },
-      isStarred(key) { return !!(Store.d.starred || {})[key]; },
+      // Word lists. "star" is the built-in My Words list; custom ones live in Store.d.lists, their words in
+      // Store.d.listWords as "listId|word". The list chosen for the cards is the button in each card's corner.
+      listInfo(id) {
+        const l = id && id !== 'star' && (Store.d.lists || {})[id];
+        return l ? { id, name: l.name, icon: l.icon, color: l.color } : { id: 'star', name: 'My Words', icon: 'star', color: '' };
+      },
+      cardList() { return this.listInfo(Store.d.cardList).id; },
+      viewList() { return this.listInfo(Store.d.myView).id; },
+      listEntries(id) {
+        if (id === 'star') return Object.entries(Store.d.starred || {});
+        const p = id + '|';
+        return Object.entries(Store.d.listWords || {}).filter(([k]) => k.startsWith(p)).map(([k, at]) => [k.slice(p.length), at]);
+      },
+      inList(id, key) { return id === 'star' ? !!(Store.d.starred || {})[key] : !!(Store.d.listWords || {})[id + '|' + key]; },
+      isStarred(key) { return this.inList(this.cardList(), key); },
+      markHtml(info, on) {
+        return `<span class="mk ${on && LIST_FILLED.includes(info.icon) ? 'fill' : ''}"${info.color ? ` style="--mk:${info.color}"` : ''}>${icon(info.icon)}</span>`;
+      },
       starBtn(w) {
-        const on = this.isStarred(w.de);
-        return `<button class="star ${on ? 'on' : ''}" data-action="star" data-key="${esc(w.de)}" data-l="${w.L}" data-ch="${w.ch}" aria-label="${on ? 'Remove from' : 'Add to'} My Words" title="${on ? 'Remove from' : 'Add to'} My Words">${icon('star')}</button>`;
+        const info = this.listInfo(this.cardList()), on = this.inList(info.id, w.de), t = (on ? 'Remove from ' : 'Add to ') + info.name;
+        return `<button class="star ${on ? 'on' : ''}" ${info.color ? `style="--mk:${info.color}"` : ''} data-action="star" data-key="${esc(w.de)}" data-l="${w.L}" data-ch="${w.ch}" aria-label="${esc(t)}" title="${esc(t)}">${this.markHtml(info, on)}</button>`;
       },
       toggleStar(key, L, ch) {
-        Store.d.starred = Store.d.starred || {};
-        const on = !Store.d.starred[key];
-        if (on) Store.d.starred[key] = { L, ch: +ch }; else delete Store.d.starred[key];
+        const info = this.listInfo(this.cardList());
+        const map = info.id === 'star' ? (Store.d.starred = Store.d.starred || {}) : (Store.d.listWords = Store.d.listWords || {});
+        const k = info.id === 'star' ? key : info.id + '|' + key;
+        const on = !map[k];
+        if (on) map[k] = { L, ch: +ch }; else delete map[k];
         Store.save();
         document.querySelectorAll('.star[data-action="star"]').forEach(b => {
           if (b.dataset.key !== key) return;
           b.classList.toggle('on', on);
-          b.title = (on ? 'Remove from' : 'Add to') + ' My Words'; b.setAttribute('aria-label', b.title);
+          b.innerHTML = this.markHtml(info, on);
+          b.title = (on ? 'Remove from ' : 'Add to ') + info.name; b.setAttribute('aria-label', b.title);
         });
-        this.toast(on ? '⭐ Added to My Words' : 'Removed from My Words');
+        this.toast(on ? 'Added to ' + info.name : 'Removed from ' + info.name);
         this.renderChapterCard(); this.renderModes();
       },
       renderMyEntry() {},
@@ -1428,7 +1489,7 @@
             <div class="tip">Tap ⭐ on a card or in the word list to remove a word from here.</div>
           </div>`;
       },
-      chKey() { return this.level === 'MIX' ? 'MIX_' + (Store.d.mix || []).join(',') : `${this.level}_${this.chapter}`; },
+      chKey() { return this.level === 'MIX' ? 'MIX_' + (Store.d.mix || []).join(',') : this.level === 'MY' && this.viewList() !== 'star' ? 'MY_' + this.viewList() : `${this.level}_${this.chapter}`; },
       cardSlot() { return this.level === 'MY' ? 'cardSessionMY' : this.level === 'MIX' ? 'cardSessionMIX' : 'cardSession'; },
 
       persist() { if (!isSet(this.level)) Store.d.lastNormalLevel = this.level; Store.d.levelChapter = Object.assign({}, Store.d.levelChapter, { [this.level]: this.chapter }); Object.assign(Store.d, { lastLevel: this.level, lastChapter: this.chapter, lastMode: this.mode }); Store.save(); },
@@ -1647,7 +1708,7 @@
       renderModes() {
         const inPractice = !['cards', 'words'].includes(this.mode);
         const on = this.page === 'mix' ? 'practice' : this.page || (this.mode === 'words' ? 'search' : this.level === 'MY' ? 'my' : this.level === 'MIX' || inPractice ? 'practice' : 'cards');
-        const n = Object.keys(Store.d.starred || {}).length;
+        const n = this.listEntries(this.viewList()).length;
         const item = (id, ic, label, extra = '') => `<button class="${on === id ? 'on' : ''}" data-action="nav" data-tab="${id}" ${on === id ? 'aria-current="page"' : ''}>${icon(ic)}${label}${extra}</button>`;
         $('#bottomnav').innerHTML = item('home', 'home', 'Home') + item('cards', 'cards', 'Flashcards') + item('practice', 'quiz', 'Practice') + item('chapters', 'grid', 'Chapters')
           + item('my', 'star', 'My Words', n ? `<span class="count">${n > 99 ? '99+' : n}</span>` : '') + item('search', 'search', 'Search');
@@ -1660,7 +1721,7 @@
         const mode = MODES.find(m => m.id === this.mode);
         const label = this.mode === 'words' ? 'Search' : this.mode !== 'cards' ? mode.label : '';
         let head, sub, parts = '';
-        if (this.level === 'MY') { const n = this.words().length; head = 'My Words'; sub = n + ' saved word' + (n === 1 ? '' : 's'); }
+        if (this.level === 'MY') { const n = this.words().length; head = esc(this.listInfo(this.viewList()).name); sub = n + ' saved word' + (n === 1 ? '' : 's'); }
         else if (this.level === 'MIX') { head = 'Mixed chapters'; sub = (label ? label + ' · ' : '') + this.mixLabel(); }
         else {
           const p = this.part, n = this.partLists().length;
@@ -1668,8 +1729,8 @@
           sub = (label ? label + ' · ' : '') + (p ? '' : 'All parts · ') + esc(this.title());
           parts = `<span class="top-parts"><small>${n} PARTS</small><div>${Array.from({ length: n }, (_, i) => `<button class="${p === i + 1 ? 'on' : ''}" data-action="set-part" data-p="${i + 1}" aria-label="Part ${i + 1} of ${n}" ${p === i + 1 ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div></span>`;
         }
-        $('#topbar').dataset.action = this.level === 'MIX' ? 'mix-open' : 'open-panel';
-        $('#topbar').innerHTML = `<span class="t"><b>${head}</b><span>${sub}</span></span>${parts}<button class="go" data-action="${this.level === 'MIX' ? 'mix-open' : 'open-panel'}" aria-label="Change chapter or part">${icon('down')}</button>`;
+        $('#topbar').dataset.action = this.level === 'MIX' ? 'mix-open' : this.level === 'MY' ? 'lists-open' : 'open-panel';
+        $('#topbar').innerHTML = `<span class="t"><b>${head}</b><span>${sub}</span></span>${parts}<button class="go" data-action="${this.level === 'MIX' ? 'mix-open' : this.level === 'MY' ? 'lists-open' : 'open-panel'}" aria-label="Change chapter or part">${icon('down')}</button>`;
       },
 
       // null = the current study mode; otherwise a page of its own.
@@ -1707,6 +1768,58 @@
       },
 
       // Word list of one chapter or part. Looking around here never moves your place in the flashcards.
+      openLists() {
+        const ids = ['star', ...Object.keys(Store.d.lists || {})], card = this.cardList(), view = this.viewList();
+        const rows = ids.map(id => {
+          const info = this.listInfo(id), n = this.listEntries(id).length;
+          return `<div class="ls-row">
+            <span class="ls-ic"${info.color ? ` style="--mk:${info.color}"` : ''}>${this.markHtml(info, true)}</span>
+            <span class="ls-t"><b>${esc(info.name)}</b><small>${n} word${n === 1 ? '' : 's'}${id === card ? ' · <em>on the cards</em>' : ''}</small></span>
+            <span class="ls-acts">
+              ${id === card ? '' : `<button class="btn btn-sm" data-action="list-card" data-id="${id}">Use on cards</button>`}
+              <button class="btn btn-sm" data-action="list-study" data-id="${id}" ${n ? '' : 'disabled'}>Study</button>
+              ${id === 'star' ? '' : `<button class="icon-btn" data-action="list-edit" data-id="${id}" aria-label="Edit ${esc(info.name)}">${icon('dots')}</button>`}
+            </span></div>`;
+        }).join('');
+        this.openSheet(`<div class="sheet-head"><h3>Your lists</h3><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('x')}</button></div>
+          <div class="sheet-body">
+            <p class="muted small" style="margin-bottom:12px">The list <b>on the cards</b> is the button in the top-right corner of every flashcard: tap it to add the word to that list.</p>
+            ${rows}
+            ${ids.length < 21 ? `<button class="btn btn-lg ls-new" data-action="list-new">+ New list</button>` : ''}
+          </div>`);
+      },
+      openListEdit(id) {
+        const l = id && (Store.d.lists || {})[id];
+        this.ledit = l ? { id, name: l.name, icon: l.icon, color: l.color } : { id: null, name: '', icon: 'heart', color: LIST_COLORS[1] };
+        this.openSheet(`<div class="sheet-head"><h3>${l ? 'Edit list' : 'New list'}</h3><button class="icon-btn" data-action="lists-open" aria-label="Back to your lists">${icon('x')}</button></div>
+          <div class="sheet-body" id="le-body"></div>`);
+        this.renderListEdit();
+        if (!l) setTimeout(() => { const i = $('#le-name'); if (i) i.focus(); }, 50);
+      },
+      renderListEdit() {
+        const e = this.ledit, name = $('#le-name');
+        if (name) e.name = name.value;
+        const info = { icon: e.icon, color: e.color };
+        $('#le-body').innerHTML = `
+          <div class="le-preview"><button class="star on" style="--mk:${e.color}" tabindex="-1" aria-hidden="true">${this.markHtml(info, true)}</button><span>How it looks on the cards</span></div>
+          <span class="party-label">NAME</span>
+          <input id="le-name" class="le-name" type="text" maxlength="24" placeholder="For example: Verbs to learn" value="${esc(e.name)}">
+          <span class="party-label">ICON</span>
+          <div class="le-icons">${LIST_ICONS.map(n => `<button class="le-ic ${n === e.icon ? 'on' : ''}" data-action="le-icon" data-icon="${n}" aria-label="${n}" style="--mk:${e.color}">${icon(n)}</button>`).join('')}</div>
+          <span class="party-label">COLOUR</span>
+          <div class="le-colors">${LIST_COLORS.map(c => `<button class="le-sw ${c.toLowerCase() === e.color.toLowerCase() ? 'on' : ''}" data-action="le-color" data-color="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}
+            <label class="le-any ${LIST_COLORS.some(c => c.toLowerCase() === e.color.toLowerCase()) ? '' : 'on'}" title="Any colour"><input type="color" id="le-pick" value="${e.color}"><span>Any</span></label></div>
+          <button class="btn btn-primary btn-lg le-save" data-action="le-save">${e.id ? 'Save' : 'Create list'}</button>
+          ${e.id ? '<button class="btn btn-sm btn-bad le-del" data-action="le-delete">Delete this list</button>' : ''}`;
+        // Live preview while choosing, without rebuilding the page (that would close the colour picker).
+        $('#le-pick').addEventListener('input', ev => {
+          const c = this.ledit.color = ev.target.value;
+          document.querySelectorAll('#le-body .le-preview .star, #le-body .le-ic').forEach(el => el.style.setProperty('--mk', c));
+          document.querySelectorAll('#le-body .le-sw').forEach(el => el.classList.remove('on'));
+          ev.target.parentElement.classList.add('on');
+        });
+      },
+
       openWordList() {
         const L = isSet(this.level) ? (Store.d.lastNormalLevel || 'A1') : this.level;
         const ch = isSet(this.level) ? ((Store.d.levelChapter || {})[L] || 1) : this.chapter;
@@ -1766,7 +1879,7 @@
         }).join('');
         const my = this.level === 'MY', n = my ? 0 : this.partLists().length;
         const mix = this.level === 'MIX';
-        const where = my ? 'My Words' : mix ? 'Mixed chapters' : `${this.level} · Chapter ${this.chapter}${this.part ? ` · Part ${this.part} of ${n}` : ''}`;
+        const where = my ? esc(this.listInfo(this.viewList()).name) : mix ? 'Mixed chapters' : `${this.level} · Chapter ${this.chapter}${this.part ? ` · Part ${this.part} of ${n}` : ''}`;
         p.innerHTML = `<h2 class="page-title">Home</h2>
           <button class="home-go" data-action="${mix ? 'mix-resume' : 'nav'}" data-tab="${my ? 'my' : 'cards'}"><span><small>CONTINUE</small><b>${where}</b>${my ? '' : `<em>${esc(mix ? this.mixLabel() : this.title())}</em>`}</span>${icon('right')}</button>
           <div class="home-stats">
@@ -1788,7 +1901,7 @@
         if (this.level === 'MY' && !this.words().length && !['lucky', 'random'].includes(this.mode)) {
           return p.innerHTML = `<div class="hero"><div class="hero-icon">${icon('star')}</div><h2>No saved words yet</h2>
             <p>Open any chapter and tap <b>☆</b> on a flashcard (or in the word list) to save words you keep forgetting. They'll all be here to practise together.</p>
-            <button class="btn btn-primary" data-action="leave-my">${icon('left')} Back to chapters</button></div>`;
+            <div class="btn-row"><button class="btn btn-primary" data-action="leave-my">${icon('left')} Back to chapters</button><button class="btn" data-action="lists-open">Your lists</button></div></div>`;
         }
         const fn = { cards: 'renderCards', quiz: 'renderQuiz', type: 'renderType', articles: 'renderArticles', match: 'renderMatch', sprint: 'renderSprint', sentences: 'renderSentences', words: 'renderWords', lucky: 'renderLucky', random: 'renderRandom' }[this.mode];
         this[fn](p);
@@ -1836,6 +1949,34 @@
           case 'close-sheet': if (el.classList.contains('scrim') && e.target !== el) return; if (this.sheetLocked) return; return this.closeSheet();
           case 'nav': return this.navTo(ds.tab);
           case 'wl-open': return this.openWordList();
+          case 'lists-open': return this.openLists();
+          case 'list-card': Store.d.cardList = ds.id; Store.save(); this.toast(this.listInfo(ds.id).name + ' is now on the cards'); this.render(); return this.openLists();
+          case 'list-study': this.closeSheet(); Store.d.myView = ds.id; Store.save(); this.setPage(null); return this.navTo('my');
+          case 'list-new': return this.openListEdit(null);
+          case 'list-edit': return this.openListEdit(ds.id);
+          case 'le-icon': this.ledit.icon = ds.icon; return this.renderListEdit();
+          case 'le-color': this.ledit.color = ds.color; return this.renderListEdit();
+          case 'le-save': {
+            const e = this.ledit, name = ($('#le-name').value || '').trim();
+            if (!name) { this.toast('Give your list a name'); return $('#le-name').focus(); }
+            Store.d.lists = Store.d.lists || {};
+            const id = e.id || 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+            Store.d.lists[id] = { name, icon: e.icon, color: e.color };
+            if (!e.id) Store.d.cardList = id;   // a new list goes straight onto the cards
+            Store.save();
+            this.toast(e.id ? 'List saved' : name + ' is now on the cards');
+            this.render(); return this.openLists();
+          }
+          case 'le-delete': {
+            const id = this.ledit.id, info = this.listInfo(id), n = this.listEntries(id).length;
+            if (!confirm(`Delete "${info.name}"${n ? ` and its ${n} saved word${n === 1 ? '' : 's'}` : ''}? The words stay in their chapters.`)) return;
+            delete Store.d.lists[id];
+            for (const k of Object.keys(Store.d.listWords || {})) if (k.startsWith(id + '|')) delete Store.d.listWords[k];
+            if (Store.d.cardList === id) Store.d.cardList = 'star';
+            if (Store.d.myView === id) Store.d.myView = 'star';
+            Store.save(); this.toast('List deleted');
+            this.render(); return this.openLists();
+          }
           case 'wl-part': this.wl.p = +ds.p; return this.renderWordList();
           case 'wl-study': {
             const { L, ch, p } = this.wl;
@@ -2160,7 +2301,9 @@
               <button class="btn btn-sm" data-action="check-update">Check for updates</button></div>
             <div class="set-row"><div class="lbl"><b>Works offline</b><span id="offline-status">Checking…</span></div><span id="offline-dot" class="dot" style="width:12px;height:12px;margin:0;background:var(--surface-3)"></span></div>
             <div class="set-row"><div class="lbl"><b>Your progress</b><span>${allLearned} words mastered · ${allHard} still learning · ${Store.liveStreak()}-day streak</span></div></div>
-${SYNC_URL ? `<div class="set-row"><div class="lbl"><b>Sync between devices ${this.syncDot()}</b><span id="sync-status">${this.syncText()}</span></div>
+<div class="set-row"><div class="lbl"><b>Button on the cards</b><span>${esc(this.listInfo(this.cardList()).name)} · make your own lists with any icon and colour</span></div>
+              <button class="btn btn-sm" data-action="lists-open">Your lists</button></div>
+            ${SYNC_URL ? `<div class="set-row"><div class="lbl"><b>Sync between devices ${this.syncDot()}</b><span id="sync-status">${this.syncText()}</span></div>
               ${Sync.on ? '<button class="btn btn-sm" data-action="sync-manage">Show code</button>' : '<div class="btn-row"><button class="btn btn-sm btn-primary" data-action="sync-on">Turn on</button><button class="btn btn-sm" data-action="sync-join-open">Join</button></div>'}</div>` : ''}
             <div class="set-row"><div class="lbl"><b>Back up progress</b><span>Save a file, or restore from one on another device</span></div>
               <div class="btn-row"><button class="btn btn-sm" data-action="export">Export</button><button class="btn btn-sm" data-action="import">Import</button></div></div>
