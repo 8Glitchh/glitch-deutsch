@@ -773,6 +773,16 @@
     .le-any input { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
     .le-save { width: 100%; margin-top: 20px; }
     .le-del { display: block; margin: 14px auto 4px; }
+    .set-cur { display: flex; flex-direction: column; gap: 6px; padding: 16px; margin-bottom: 18px; border-radius: var(--r-md); background: var(--surface-2); border: 1.5px solid var(--accent); }
+    .set-cur small { font-size: .72rem; font-weight: 800; letter-spacing: .06em; color: var(--accent); }
+    .set-cur b { font-size: 1.05rem; overflow-wrap: anywhere; }
+    .set-cur span { font-size: .85rem; color: var(--text-2); }
+    .set-cur .deck-bar { margin: 6px 0 10px; }
+    .set-end { align-self: center; margin-top: 8px; padding: 6px 10px; font-size: .8rem; font-weight: 700; color: var(--text-3); text-decoration: underline; text-underline-offset: 3px; }
+    .set-new { font-size: 1rem; margin-bottom: 4px; }
+    .mix-total { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); }
+    .mix-total b { font-size: 1.25rem; }
+    .mix-total span { font-size: .82rem; color: var(--text-2); overflow-wrap: anywhere; }
     .sync-code { font: 800 1.35rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; text-align: center; padding: 16px 8px; margin: 14px 0 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1.5px dashed var(--accent); color: var(--text); overflow-wrap: anywhere; }
     .sync-input { width: 100%; height: 52px; padding: 0 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .05em; text-transform: uppercase; }
     .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: .88rem; z-index: 60; animation: up .25s var(--ease); box-shadow: var(--shadow); }
@@ -826,7 +836,7 @@
 
   <script>
     // Bump on every release; the app compares this with the website to offer updates.
-    const APP_VERSION = 70;
+    const APP_VERSION = 71;
 
     /* ================= Icons ================= */
     const ICONS = {
@@ -1762,7 +1772,8 @@
       renderPractice(p) {
         const about = { quiz: 'Multiple choice, 10 questions', type: 'Type the German word', articles: 'Pick the right article', match: 'Pair German with English', sprint: '60 seconds, as many as you can', sentences: 'Put the words in order', random: 'One word at a time, from anywhere', lucky: 'Friends game: pass one phone around' };
         p.innerHTML = '<h2 class="page-title">Practice</h2>'
-          + `<button class="prac" data-action="mix-open"><span class="my-ic">${icon('grid')}</span><span><b>Mix chapters</b><small>Flashcards from any chapters you pick</small></span>${icon('right')}</button>`
+          + `<button class="prac" data-action="mix-open"><span class="my-ic">${icon('grid')}</span><span><b>Mix chapters</b><small>${this.mixActive() ? `Your set: ${this.mixCount(Store.d.mix)} words · tap to continue` : 'Pick chapters, study them together'}</small></span>${icon('right')}</button>`
+          + (() => { const c = this.listInfo(this.cardList()); return `<button class="prac" data-action="lists-open"><span class="my-ic" ${c.color ? `style="color:${c.color}"` : ''}>${icon(c.icon)}</span><span><b>Button on the cards</b><small>Now: ${esc(c.name)} · make your own lists with any icon and colour</small></span>${icon('right')}</button>`; })()
           + `<button class="prac" data-action="wl-open"><span class="my-ic">${icon('list')}</span><span><b>Word list</b><small>Every word in a chapter or part</small></span>${icon('right')}</button>`
           + MODES.filter(m => about[m.id]).map(m => `<button class="prac ${this.mode === m.id ? 'on' : ''}" data-action="practice-go" data-mode="${m.id}"><span class="my-ic">${icon(m.icon)}</span><span><b>${m.label}</b><small>${about[m.id]}</small></span>${icon('right')}</button>`).join('');
       },
@@ -1854,20 +1865,47 @@
         $('#wl-body').closest('.sheet-body').scrollTop = 0;
       },
 
+      // A mix is a "set": picked chapters in one shuffled deck that stays until it's finished or ended.
+      mixActive() { return (Store.d.mix || []).length > 0; },
+      mixCount(list) { return list.reduce((t, k) => { const [l, c] = k.split(':'); return t + ((this.data[l] || {})[+c] || []).length; }, 0); },
+      mixProgress() {
+        const d = ((Store.d.cardSessionMIX || {}).parts || {})[0];
+        return d && d.deck ? { done: Math.min(d.i || 0, d.deck.length), total: d.deck.length } : null;
+      },
+      // Leave the set and forget it. Marks on the words stay.
+      endMix() {
+        if (this.level === 'MIX') { const L = Store.d.lastNormalLevel || 'A1'; this.setChapter(L, (Store.d.levelChapter || {})[L] || 1, true); }
+        for (const k of Object.keys(this.sessions)) if (k.startsWith('MIX_')) delete this.sessions[k];
+        Store.d.cardSessionMIX = null; Store.d.mix = []; Store.save();
+      },
       renderMix(p) {
-        if (!this.mixDraft) this.mixDraft = (Store.d.mix || []).slice();
+        if (!this.mixDraft) this.mixDraft = [];
         const L = this.mixLevel = this.mixLevel || Store.d.lastNormalLevel || 'A1', sel = new Set(this.mixDraft);
         const chs = Array.from({ length: 24 }, (_, i) => i + 1).filter(ch => (this.data[L][ch] || []).length);
-        const n = this.mixDraft.reduce((t, k) => { const [l, c] = k.split(':'); return t + (this.data[l][+c] || []).length; }, 0);
+        const n = this.mixCount(this.mixDraft), active = this.mixActive();
         const tabs = ['A1', 'A2', 'B1'].map(l => { const c = this.mixDraft.filter(k => k.startsWith(l + ':')).length; return `<button class="fchip ${l === L ? 'on' : ''}" data-action="mix-level" data-level="${l}">${l}${c ? ' · ' + c : ''}</button>`; }).join('');
         const allOn = chs.every(ch => sel.has(L + ':' + ch));
+        let cur = '';
+        if (active) {
+          const pr = this.mixProgress(), total = pr ? pr.total : this.mixCount(Store.d.mix), done = pr ? pr.done : 0;
+          cur = `<div class="set-cur">
+            <small>YOUR SET</small>
+            <b>${esc(this.mixLabel())}</b>
+            <span>${done} of ${total} cards done</span>
+            <div class="deck-bar"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
+            <button class="btn btn-primary btn-lg" data-action="mix-resume">Continue set</button>
+            <button class="set-end" data-action="mix-end">End this set</button>
+          </div>
+          <h3 class="set-new">Or start a new set</h3>`;
+        }
         p.innerHTML = `<h2 class="page-title">Mix chapters</h2>
-          <p class="muted small">Pick chapters from any level. Their flashcards go into one deck, and your marks count as normal.</p>
+          ${cur}
+          <p class="muted small">Pick chapters from any level. All their words go into one set in random order, and it stays saved until you finish it or end it.</p>
           <div class="party-chips" style="margin:14px 0 12px">${tabs}</div>
           <div class="mix-grid">${chs.map(ch => `<button class="mix-ch ${sel.has(L + ':' + ch) ? 'on' : ''}" data-action="mix-toggle" data-k="${L}:${ch}" aria-pressed="${sel.has(L + ':' + ch)}" title="${esc(this.title(L, ch))}">${ch}</button>`).join('')}</div>
           <div class="mix-row"><button class="btn btn-sm" data-action="mix-all">${allOn ? 'Unselect' : 'Select'} all ${L}</button>${this.mixDraft.length ? '<button class="btn btn-sm" data-action="mix-clear">Clear all</button>' : ''}</div>
-          <p class="mix-sum">${this.mixDraft.length ? esc(this.mixLabel(this.mixDraft)) : 'Nothing picked yet'}</p>
-          <button class="btn btn-primary btn-lg party-start" data-action="mix-start" ${n ? '' : 'disabled'}>${n ? `Study ${n} words` : 'Pick at least one chapter'}</button>`;
+          <div class="mix-total">${this.mixDraft.length ? `<b>${n} words</b><span>${this.mixDraft.length} chapter${this.mixDraft.length === 1 ? '' : 's'} · ${esc(this.mixLabel(this.mixDraft))}</span>` : '<span>Nothing picked yet</span>'}</div>
+          <button class="btn btn-primary btn-lg party-start" data-action="mix-start" ${n ? '' : 'disabled'}>${n ? `${active ? 'Start new set' : 'Start set'} · ${n} words` : 'Pick at least one chapter'}</button>`;
       },
 
       renderHome(p) {
@@ -1997,17 +2035,25 @@
           }
           case 'mix-clear': this.mixDraft = []; return this.renderPanel();
           case 'mix-start': {
+            if (!this.mixDraft.length) return;
+            if (this.mixActive() && !confirm('Start a new set? Your current set will end. Words you already marked keep their marks.')) return;
             const rank = k => { const [l, c] = k.split(':'); return ['A1', 'A2', 'B1'].indexOf(l) * 100 + +c; };
-            // Already in a mix: put its session away under the old chapters before switching to the new ones.
-            const inMix = this.level === 'MIX';
-            if (inMix) this.stashSession();
+            this.endMix();
             Store.d.mix = this.mixDraft.slice().sort((a, b) => rank(a) - rank(b)); Store.save();
             this.setPage(null);
-            if (inMix) { this.loadSession(); this.persist(); this.render(); } else this.setChapter('MIX', 1, true);
-            this.setMode('cards');
+            this.setChapter('MIX', 1, true); this.setMode('cards');
+            // A new set always starts in random order.
+            this.s.shuffled = true; this.buildDeck(); this.renderPanel();
+            this.track('mix/start');
             return window.scrollTo(0, 0);
           }
-          case 'mix-resume': this.setPage(null); this.setChapter('MIX', 1, true); this.setMode('cards'); return window.scrollTo(0, 0);
+          case 'mix-end': {
+            const s = this.level === 'MIX' && this.s, finished = s && s.deck && s.i >= s.deck.length;
+            if (!finished && !confirm('End this set? You will lose your place in it. Words you already marked keep their marks.')) return;
+            this.endMix(); this.toast('Set ended');
+            this.mixDraft = null; return this.showPage('mix');
+          }
+          case 'mix-resume': if (!this.mixActive()) return this.showPage('mix'); this.setPage(null); this.setChapter('MIX', 1, true); this.setMode('cards'); return window.scrollTo(0, 0);
           case 'open-panel': return this.navTo('chapters');
           case 'practice-go': this.track('practice/' + ds.mode); this.setPage(null); this.setMode(ds.mode); return window.scrollTo(0, 0);
           case 'set-part': if (this.page === 'chapters') { this.setPage(null); if (this.mode === 'words') this.mode = 'cards'; window.scrollTo(0, 0); } return this.setPart(+ds.p);
@@ -2301,9 +2347,7 @@
               <button class="btn btn-sm" data-action="check-update">Check for updates</button></div>
             <div class="set-row"><div class="lbl"><b>Works offline</b><span id="offline-status">Checking…</span></div><span id="offline-dot" class="dot" style="width:12px;height:12px;margin:0;background:var(--surface-3)"></span></div>
             <div class="set-row"><div class="lbl"><b>Your progress</b><span>${allLearned} words mastered · ${allHard} still learning · ${Store.liveStreak()}-day streak</span></div></div>
-<div class="set-row"><div class="lbl"><b>Button on the cards</b><span>${esc(this.listInfo(this.cardList()).name)} · make your own lists with any icon and colour</span></div>
-              <button class="btn btn-sm" data-action="lists-open">Your lists</button></div>
-            ${SYNC_URL ? `<div class="set-row"><div class="lbl"><b>Sync between devices ${this.syncDot()}</b><span id="sync-status">${this.syncText()}</span></div>
+${SYNC_URL ? `<div class="set-row"><div class="lbl"><b>Sync between devices ${this.syncDot()}</b><span id="sync-status">${this.syncText()}</span></div>
               ${Sync.on ? '<button class="btn btn-sm" data-action="sync-manage">Show code</button>' : '<div class="btn-row"><button class="btn btn-sm btn-primary" data-action="sync-on">Turn on</button><button class="btn btn-sm" data-action="sync-join-open">Join</button></div>'}</div>` : ''}
             <div class="set-row"><div class="lbl"><b>Back up progress</b><span>Save a file, or restore from one on another device</span></div>
               <div class="btn-row"><button class="btn btn-sm" data-action="export">Export</button><button class="btn btn-sm" data-action="import">Import</button></div></div>
@@ -2534,7 +2578,7 @@
           return p.innerHTML = head + `
             <div class="summary">
               <div class="big">${perfect ? '🏆' : '💪'}</div>
-              <h2>${perfect ? 'Perfect round!' : 'Round complete'}${this.part ? ' · Part ' + this.part : ''}</h2>
+              <h2>${this.level === 'MIX' ? 'Set finished!' : perfect ? 'Perfect round!' : 'Round complete'}${this.part ? ' · Part ' + this.part : ''}</h2>
               <p>${perfect ? 'You knew every card.' : 'Go again with just the cards you missed.'}</p>
               ${this.part && this.part < this.partLists().length ? `<div class="next-part"><b>Part ${this.part} of ${this.partLists().length} done</b><span>This chapter has ${this.partLists().length - this.part} more part${this.partLists().length - this.part === 1 ? '' : 's'} to go.</span></div>` : this.part ? `<div class="next-part"><b>That was the last part 🎉</b><span>You've been through all ${this.partLists().length} parts of this chapter.</span></div>` : ''}
               <div class="stat-row">
@@ -2544,6 +2588,7 @@
               <div class="btn-row">
                 ${s.again ? `<button class="btn btn-primary" data-action="c-again">${icon('restart')} Go over ${s.again} again</button>` : ''}
                 <button class="btn" data-action="c-restart">Start over</button>
+                ${this.level === 'MIX' ? `<button class="btn ${s.again ? '' : 'btn-primary'}" data-action="mix-end">Done · pick a new set</button>` : ''}
                 ${this.part && this.part < this.partLists().length ? `<button class="btn ${s.again ? '' : 'btn-primary'}" data-action="set-part" data-p="${this.part + 1}">Next: Part ${this.part + 1} ${icon('right')}</button>` : ''}
               </div>
             </div>`;
