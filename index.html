@@ -838,7 +838,7 @@
 
   <script>
     // Bump on every release; the app compares this with the website to offer updates.
-    const APP_VERSION = 73;
+    const APP_VERSION = 74;
 
     /* ================= Icons ================= */
     const ICONS = {
@@ -3271,7 +3271,7 @@ ${SYNC_URL ? `<div class="set-row"><div class="lbl"><b>Sync between devices ${th
             <span class="swipe-tag l"></span><span class="swipe-tag r"></span>
             <div class="fcard ${st.flipped ? 'flipped' : ''}" id="fcard" data-action="c-flip">
               <div class="fface">
-                <div class="fface-top"><span>${esc(section)}</span></div>
+                <div class="fface-top"><span>${num.includes('.') ? esc(section) : 'Section ' + esc(num)}</span></div>
                 <div class="fface-mid"><div class="fword">${esc(num)}</div></div>
                 <div class="fhint">Tap to see the text</div>
               </div>
